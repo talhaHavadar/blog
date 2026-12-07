@@ -1,0 +1,20 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getTagIndex, tagUrl } from "../../lib/posts";
+
+const tags = [...(await getTagIndex()).values()].sort((a, b) => a.slug.localeCompare(b.slug));
+---
+<Base title="Tags">
+  <h1>Tags</h1>
+  <ul class="tag-index">
+    {tags.map((t) => (
+      <li><a href={tagUrl(t.name)}>{t.name}</a><span class="meta num">{t.posts.length}</span></li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.4rem); font-weight: 600; margin: 0 0 2rem; }
+  .tag-index { list-style: none; margin: 0; padding: 0; columns: 2 14rem; column-gap: 2.5rem; }
+  .tag-index li { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid var(--rule); break-inside: avoid; }
+</style>

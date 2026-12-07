@@ -1,0 +1,62 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Tags from "../../../components/Tags.astro";
+import EntryList from "../../../components/EntryList.astro";
+import path from "node:path";
+import { displayDate, getPosts, sectionLabel, seriesFeedUrl, seriesParams } from "../../../lib/posts";
+import { seriesLedger } from "../../../lib/todos.mjs";
+
+export async function getStaticPaths() {
+  const series = await getCollection("series");
+  return series.map((s) => ({ params: seriesParams(s.id), props: { series: s } }));
+}
+
+const { series } = Astro.props;
+const { Content } = await render(series);
+const posts = await getPosts(series.id);
+const { name, repository, tags, description } = series.data;
+const { section } = seriesParams(series.id);
+const ledger = [...seriesLedger(path.resolve(series.id)).values()];
+const open = ledger.filter((t) => !t.closedIn);
+const closedCount = ledger.length - open.length;
+const openedDate = (slug: string) => displayDate(new Date(`${slug.slice(0, 10)}T00:00:00Z`));
+---
+<Base title={name} description={description} section={section} feed={{ title: `${name} devlog`, href: seriesFeedUrl(series.id) }}>
+  <h1>{name}</h1>
+  <p class="meta">
+    <a href={`/${section}/`}>{sectionLabel(section)}</a>{" · "}<span class="num">{posts.length} {posts.length === 1 ? "entry" : "entries"}</span>
+    {repository && <>{" · "}<a href={repository} target="_blank" rel="noopener noreferrer">Source repository</a></>}{" · "}<a href={seriesFeedUrl(series.id)}>RSS</a>
+  </p>
+  <Tags tags={tags} />
+  {description && <p class="lede">{description}</p>}
+  <div class="prose"><Content /></div>
+  {open.length > 0 && (
+    <>
+      <h2 class="head">Open TODOs</h2>
+      <ul class="todos">
+        {open.map((t) => (
+          <li id={t.id}>
+            <code class="todo-id">{t.id}</code>
+            <span>{t.text}</span>
+            <a class="meta" href={`/${series.id}/${t.openedIn}/`}>{openedDate(t.openedIn)}</a>
+          </li>
+        ))}
+      </ul>
+      {closedCount > 0 && <p class="meta closed num">{closedCount} closed</p>}
+    </>
+  )}
+  <h2 class="head">Entries</h2>
+  {posts.length > 0 ? <EntryList posts={posts} /> : <p class="meta">No entries yet.</p>}
+</Base>
+
+<style>
+  h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.4rem); line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.6rem; }
+  .lede { font-size: 1.1rem; margin: 1.5rem 0 0; }
+  .prose:empty { display: none; }
+  .todos { list-style: none; margin: 0; padding: 0; }
+  .todos li { display: grid; grid-template-columns: 3.2rem 1fr auto; gap: 1rem; align-items: baseline; padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
+  .todos .meta { white-space: nowrap; }
+  .closed { margin-top: 0.6rem; }
+  @media (max-width: 30rem) { .todos li { grid-template-columns: 3.2rem 1fr; } .todos .meta { grid-column: 2; } }
+</style>

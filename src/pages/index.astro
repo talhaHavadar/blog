@@ -1,0 +1,45 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import EntryList from "../components/EntryList.astro";
+import { SECTIONS } from "../../sections.mjs";
+import { frontmatter as home } from "../../site/home.md";
+import { getPosts, sectionLabel, seriesId, seriesParams, seriesUrl } from "../lib/posts";
+
+const series = await getCollection("series");
+const posts = await getPosts();
+const names = new Map(series.map((s) => [s.id, s.data.name]));
+const sections = SECTIONS.map((name) => ({
+  name,
+  series: series.filter((s) => seriesParams(s.id).section === name),
+})).filter((s) => s.series.length > 0);
+const count = (id: string) => posts.filter((p) => seriesId(p) === id).length;
+---
+<Base title="Talha Can Havadar">
+  <h1 class="intro">{home.intro}</h1>
+
+  <h2 class="head">Latest entries</h2>
+  <EntryList posts={posts.slice(0, 10)} seriesNames={names} />
+
+  {sections.map((section) => (
+    <section>
+      <h2 class="head"><a href={`/${section.name}/`}>{sectionLabel(section.name)}</a></h2>
+      <ul class="series">
+        {section.series.map((s) => (
+          <li>
+            <a href={seriesUrl(s.id)}>{s.data.name}</a>
+            <span class="meta num">{count(s.id)} {count(s.id) === 1 ? "entry" : "entries"}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  h1.intro { font-weight: 400; font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.45rem); line-height: 1.45; margin: 0 0 1rem; max-width: 32ch; text-wrap: pretty; }
+  .head a { color: inherit; text-decoration-color: transparent; }
+  .head a:hover { text-decoration-color: var(--accent); }
+  .series { list-style: none; margin: 0; padding: 0; }
+  .series li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
+</style>

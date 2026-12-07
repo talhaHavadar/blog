@@ -1,0 +1,80 @@
+---
+import path from "node:path";
+import { getCollection } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Tags from "../../../components/Tags.astro";
+import {
+  displayDate, effectiveTags, formatDate, getPosts, postDate, postSlug, postTitle, postUrl,
+  seriesFeedUrl, seriesId, seriesParams, seriesUrl, type Post, type Series,
+} from "../../../lib/posts";
+import { seriesLedger } from "../../../lib/todos.mjs";
+
+export async function getStaticPaths() {
+  const series = new Map((await getCollection("series")).map((s) => [s.id, s]));
+  const posts = await getPosts();
+  return posts.map((post) => {
+    const id = seriesId(post);
+    const s = series.get(id);
+    if (!s) throw new Error(`${post.id}: missing ${id}/meta.md`);
+    const siblings = posts.filter((p) => seriesId(p) === id);
+    const i = siblings.indexOf(post);
+    return {
+      params: { ...seriesParams(id), post: postSlug(post) },
+      props: { post, series: s, newer: siblings[i - 1], older: siblings[i + 1], number: siblings.length - i, total: siblings.length },
+    };
+  });
+}
+
+const { post, series, newer, older, number, total } = Astro.props as {
+  post: Post; series: Series; newer?: Post; older?: Post; number: number; total: number;
+};
+// Astro caches each post's render and does not re-render it when a later post changes,
+// so the "done" mark is added here from a fresh ledger.
+const ledger = seriesLedger(path.resolve(series.id));
+const slug = postSlug(post);
+const html = (post.rendered?.html ?? "").replace(
+  /<li class="todo" data-todo="(T-[0-9a-f]{4})">([\s\S]*?)<\/li>/g,
+  (match, id, inner) => {
+    const entry = ledger.get(id);
+    if (!entry?.closedIn || entry.closedIn === slug) return match;
+    const href = `${seriesUrl(series.id)}${entry.closedIn}/`;
+    return `<li class="todo todo-closed" data-todo="${id}">${inner} <a class="todo-done" href="${href}">done ${entry.closedIn}</a></li>`;
+  },
+);
+const title = postTitle(post);
+const date = postDate(post);
+---
+<Base
+  title={title}
+  description={post.data.summary}
+  section={seriesParams(series.id).section}
+  feed={{ title: `${series.data.name} devlog`, href: seriesFeedUrl(series.id) }}
+>
+  <article>
+    <h1>{title}</h1>
+    <p class="meta">
+      <time datetime={formatDate(date)}>{displayDate(date)}</time>{" · "}<a href={seriesUrl(series.id)}>{series.data.name}</a>{" · "}<span class="num">entry {number} of {total}</span>
+    </p>
+    <Tags tags={effectiveTags(post, series)} />
+    <div class="prose" set:html={html} />
+  </article>
+  <nav class="pager" aria-label="Series">
+    {older
+      ? <a rel="prev" href={postUrl(older)}><span>Previous entry</span>{postTitle(older)}</a>
+      : <a href={seriesUrl(series.id)}><span>Series</span>{series.data.name} · <span class="inline num">entry {number} of {total}</span></a>}
+    {newer
+      ? <a rel="next" class="next" href={postUrl(newer)}><span>Next entry</span>{postTitle(newer)}</a>
+      : older && <a class="next" href={seriesUrl(series.id)}><span>Series</span>{series.data.name}</a>}
+  </nav>
+</Base>
+
+<style>
+  h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.4rem); line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.6rem; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  .pager a { text-decoration: none; font-weight: 600; }
+  .pager a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+  .pager span:not(.inline) { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); letter-spacing: 0.04em; }
+  .pager .next { text-align: right; }
+  .pager .inline { font-weight: 400; color: var(--muted); }
+  @media (max-width: 30rem) { .pager { grid-template-columns: 1fr; } .pager .next { text-align: left; } }
+</style>

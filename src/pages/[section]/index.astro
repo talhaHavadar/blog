@@ -1,0 +1,45 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { SECTIONS } from "../../../sections.mjs";
+import { getPosts, sectionLabel, seriesId, seriesParams, seriesUrl } from "../../lib/posts";
+
+export async function getStaticPaths() {
+  const series = await getCollection("series");
+  return SECTIONS.filter((s) => series.some((x) => seriesParams(x.id).section === s)).map((section) => ({
+    params: { section },
+    props: { section },
+  }));
+}
+
+const { section } = Astro.props;
+const series = (await getCollection("series")).filter((s) => seriesParams(s.id).section === section);
+const posts = await getPosts();
+const rows = series
+  .map((s) => {
+    const own = posts.filter((p) => seriesId(p) === s.id);
+    return { s, count: own.length, latest: own[0] };
+  })
+  .sort((a, b) => b.count - a.count);
+---
+<Base title={sectionLabel(section)} section={section}>
+  <h1>{sectionLabel(section)}</h1>
+  <p class="meta num">{series.length} series</p>
+  <ul class="series">
+    {rows.map(({ s, count }) => (
+      <li>
+        <a href={seriesUrl(s.id)}>{s.data.name}</a>
+        <span class="meta num">{count} {count === 1 ? "entry" : "entries"}</span>
+        {s.data.description && <p>{s.data.description}</p>}
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<style>
+  h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.4rem); line-height: 1.15; font-weight: 600; margin: 0 0 0.6rem; }
+  .series { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+  .series li { padding: 0.9rem 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; }
+  .series a { font-weight: 600; font-size: 1.1rem; }
+  .series p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+</style>

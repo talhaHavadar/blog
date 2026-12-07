@@ -1,0 +1,19 @@
+---
+import { displayDate, formatDate, postDate, postTitle, postUrl, type Post } from "../lib/posts";
+interface Props { posts: Post[]; seriesNames?: Map<string, string> }
+const { posts, seriesNames } = Astro.props;
+---
+<ul class="entries">
+  {posts.map((p) => {
+    const series = seriesNames?.get(p.id.split("/").slice(0, 2).join("/"));
+    return (
+      <li>
+        <time datetime={formatDate(postDate(p))}>{displayDate(postDate(p))}</time>
+        <span>
+          <a href={postUrl(p)}>{postTitle(p)}</a>
+          {series && <span class="series"> · {series}</span>}
+        </span>
+      </li>
+    );
+  })}
+</ul>

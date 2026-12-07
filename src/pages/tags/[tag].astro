@@ -1,0 +1,35 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import EntryList from "../../components/EntryList.astro";
+import { getTagIndex, seriesUrl } from "../../lib/posts";
+
+export async function getStaticPaths() {
+  return [...(await getTagIndex()).values()].map((t) => ({ params: { tag: t.slug }, props: { entry: t } }));
+}
+
+const { entry } = Astro.props;
+const names = new Map((await getCollection("series")).map((s) => [s.id, s.data.name]));
+---
+<Base title={`Tagged ${entry.name}`}>
+  <h1>{entry.name}</h1>
+  <p class="meta"><a href="/tags/">All tags</a></p>
+  {entry.series.length > 0 && (
+    <>
+      <h2 class="head">Series</h2>
+      <ul class="series">{entry.series.map((s) => <li><a href={seriesUrl(s.id)}>{s.data.name}</a></li>)}</ul>
+    </>
+  )}
+  {entry.posts.length > 0 && (
+    <>
+      <h2 class="head">Entries</h2>
+      <EntryList posts={entry.posts} seriesNames={names} />
+    </>
+  )}
+</Base>
+
+<style>
+  h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.4rem); font-weight: 600; margin: 0 0 0.6rem; }
+  .series { list-style: none; margin: 0; padding: 0; }
+  .series li { padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
+</style>

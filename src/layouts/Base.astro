@@ -1,0 +1,193 @@
+---
+import "../styles/global.css";
+import { getCollection } from "astro:content";
+import { SECTIONS } from "../../sections.mjs";
+import { sectionLabel, seriesParams } from "../lib/posts";
+
+interface Props {
+  title: string;
+  description?: string;
+  feed?: { title: string; href: string };
+  section?: string;
+}
+const { title, description, feed, section } = Astro.props;
+
+const series = await getCollection("series");
+const sections = SECTIONS.filter((s) => series.some((x) => seriesParams(x.id).section === s));
+const siteName = "Talha Can Havadar";
+const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+    <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#18191b" media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" type="application/rss+xml" title={siteName} href="/rss.xml" />
+    {feed && <link rel="alternate" type="application/rss+xml" title={feed.title} href={feed.href} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site col">
+      <a class="name" href="/">{siteName}</a>
+      <nav class="util" aria-label="Site">
+        <a href="/tags/" aria-current={Astro.url.pathname.startsWith("/tags/") ? "page" : undefined}>Tags</a>
+        <a href={feed?.href ?? "/rss.xml"}>RSS</a>
+        <button class="theme" type="button" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/></svg>
+          <svg class="moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/></svg>
+        </button>
+      </nav>
+    </header>
+    {sections.length > 0 && (
+      <nav class="tabs" aria-label="Sections">
+        {sections.map((s) => (
+          <a href={`/${s}/`} aria-current={s === section ? "page" : undefined}>{sectionLabel(s)}</a>
+        ))}
+      </nav>
+    )}
+    <main id="main" class="col">
+      <slot />
+    </main>
+    <footer class="col">
+      <span>{siteName}</span>
+      <a href="/rss.xml">RSS feed</a>
+    </footer>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const button = document.querySelector("button.theme");
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        const current = () => root.dataset.theme || (system.matches ? "dark" : "light");
+        const label = () => button.setAttribute("aria-label", `Switch to ${current() === "dark" ? "light" : "dark"} theme`);
+        button.addEventListener("click", () => {
+          const next = current() === "dark" ? "light" : "dark";
+          if (next === (system.matches ? "dark" : "light")) {
+            delete root.dataset.theme;
+            try { localStorage.removeItem("theme"); } catch {}
+          } else {
+            root.dataset.theme = next;
+            try { localStorage.setItem("theme", next); } catch {}
+          }
+          label();
+        });
+        system.addEventListener("change", label);
+        label();
+      })();
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: 1rem;
+    top: -3rem;
+    background: var(--ink);
+    color: var(--stock);
+    padding: 0.4rem 0.8rem;
+    border-radius: 3px;
+    z-index: 10;
+  }
+  .skip:focus { top: 1rem; }
+
+  .site {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-top: 2rem;
+  }
+  .name { font-weight: 600; text-decoration: none; }
+  .util { display: flex; gap: 1.25rem; font-size: 0.92rem; color: var(--muted); }
+  .util a { color: var(--muted); text-decoration-color: transparent; }
+  .util a:hover, .util a[aria-current] { color: var(--ink); text-decoration-color: var(--accent); }
+  .util { align-items: center; }
+  .theme {
+    display: inline-grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    margin: -0.4rem -0.4rem -0.4rem 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
+  }
+  .theme:hover { color: var(--ink); background: var(--tab); }
+  .theme svg { grid-area: 1 / 1; width: 1.05rem; height: 1.05rem; }
+  .theme .sun { display: none; }
+  :global(:root[data-theme="dark"]) .theme .sun { display: block; }
+  :global(:root[data-theme="dark"]) .theme .moon { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .theme .sun { display: block; }
+    :global(:root:not([data-theme="light"])) .theme .moon { display: none; }
+  }
+
+  .tabs {
+    width: min(var(--measure), 100% - 2 * var(--gutter));
+    margin: 1.5rem auto 0;
+    display: flex;
+    gap: 0.3rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .tabs a {
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px 6px 0 0;
+    background: var(--tab);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tabs a[aria-current] { background: var(--ink); color: var(--stock); }
+
+  @media (min-width: 72rem) {
+    .tabs {
+      position: fixed;
+      right: 0;
+      top: 9rem;
+      width: auto;
+      margin: 0;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.35rem;
+      border: 0;
+    }
+    .tabs a {
+      width: 8.5rem;
+      padding: 0.85rem 1rem;
+      border-radius: 6px 0 0 6px;
+      transition: width 0.35s var(--ease), background-color 0.2s var(--ease);
+    }
+    .tabs a:hover { width: 9.25rem; background: var(--rule); }
+    .tabs a[aria-current] { width: 9.5rem; background: var(--ink); }
+  }
+
+  main { padding: 3.5rem 0 4rem; }
+  @media (max-width: 40rem) { main { padding-top: 2.25rem; } }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 0 2.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  footer a { color: var(--muted); }
+</style>
