@@ -8,7 +8,7 @@ export async function GET(context: APIContext) {
   return rss({
     title: "devlogs",
     description: "devlogs",
-    site: context.site!,
+    site: new URL(import.meta.env.BASE_URL, context.site),
     items: feedItems(await getPosts(), series),
   });
 }

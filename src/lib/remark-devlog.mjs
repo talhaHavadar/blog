@@ -16,12 +16,12 @@ function locate(file) {
   return null;
 }
 
-function siteUrlFor(target) {
+function siteUrlFor(target, siteBase) {
   const loc = locate(target);
   if (!loc) return null;
   const [series, ...rest] = loc.rel.split(path.sep);
   const name = rest.join("/").replace(/\.md$/, "");
-  const base = `/${loc.section}/${series}/`;
+  const base = `${siteBase}${loc.section}/${series}/`;
   return name === "meta" ? base : `${base}${name}/`;
 }
 
@@ -103,7 +103,7 @@ function linkCommits(tree, repo) {
   });
 }
 
-export function remarkDevlog() {
+export function remarkDevlog({ base = "/" } = {}) {
   return (tree, file) => {
     const source = file.history[0];
 
@@ -130,7 +130,7 @@ export function remarkDevlog() {
       if (!existsSync(resolved)) {
         file.fail(`Broken link "${node.url}": ${resolved} does not exist`, node);
       }
-      const url = siteUrlFor(resolved);
+      const url = siteUrlFor(resolved, base);
       if (url) node.url = hash ? `${url}#${hash}` : url;
     });
 

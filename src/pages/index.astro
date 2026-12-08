@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 import EntryList from "../components/EntryList.astro";
 import { SECTIONS } from "../../sections.mjs";
 import { frontmatter as home } from "../../site/home.md";
-import { getPosts, sectionLabel, seriesId, seriesParams, seriesUrl } from "../lib/posts";
+import { getPosts, sectionLabel, seriesId, seriesParams, seriesUrl, withBase } from "../lib/posts";
 
 const series = await getCollection("series");
 const posts = await getPosts();
@@ -23,7 +23,7 @@ const count = (id: string) => posts.filter((p) => seriesId(p) === id).length;
 
   {sections.map((section) => (
     <section>
-      <h2 class="head"><a href={`/${section.name}/`}>{sectionLabel(section.name)}</a></h2>
+      <h2 class="head"><a href={withBase(`${section.name}/`)}>{sectionLabel(section.name)}</a></h2>
       <ul class="series">
         {section.series.map((s) => (
           <li>

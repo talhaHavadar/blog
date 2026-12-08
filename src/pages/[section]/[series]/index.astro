@@ -4,7 +4,7 @@ import Base from "../../../layouts/Base.astro";
 import Tags from "../../../components/Tags.astro";
 import EntryList from "../../../components/EntryList.astro";
 import path from "node:path";
-import { displayDate, getPosts, sectionLabel, seriesFeedUrl, seriesParams } from "../../../lib/posts";
+import { displayDate, getPosts, sectionLabel, seriesFeedUrl, seriesParams, seriesUrl, withBase } from "../../../lib/posts";
 import { seriesLedger } from "../../../lib/todos.mjs";
 
 export async function getStaticPaths() {
@@ -25,7 +25,7 @@ const openedDate = (slug: string) => displayDate(new Date(`${slug.slice(0, 10)}T
 <Base title={name} description={description} section={section} feed={{ title: `${name} devlog`, href: seriesFeedUrl(series.id) }}>
   <h1>{name}</h1>
   <p class="meta">
-    <a href={`/${section}/`}>{sectionLabel(section)}</a>{" · "}<span class="num">{posts.length} {posts.length === 1 ? "entry" : "entries"}</span>
+    <a href={withBase(`${section}/`)}>{sectionLabel(section)}</a>{" · "}<span class="num">{posts.length} {posts.length === 1 ? "entry" : "entries"}</span>
     {repository && <>{" · "}<a href={repository} target="_blank" rel="noopener noreferrer">Source repository</a></>}{" · "}<a href={seriesFeedUrl(series.id)}>RSS</a>
   </p>
   <Tags tags={tags} />
@@ -39,7 +39,7 @@ const openedDate = (slug: string) => displayDate(new Date(`${slug.slice(0, 10)}T
           <li id={t.id}>
             <code class="todo-id">{t.id}</code>
             <span>{t.text}</span>
-            <a class="meta" href={`/${series.id}/${t.openedIn}/`}>{openedDate(t.openedIn)}</a>
+            <a class="meta" href={`${seriesUrl(series.id)}${t.openedIn}/`}>{openedDate(t.openedIn)}</a>
           </li>
         ))}
       </ul>

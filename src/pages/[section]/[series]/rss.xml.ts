@@ -13,7 +13,7 @@ export async function GET(context: APIContext) {
   return rss({
     title: `${series.data.name} devlog`,
     description: series.data.description ?? `${series.data.name} devlog`,
-    site: context.site!,
+    site: new URL(import.meta.env.BASE_URL, context.site),
     items: feedItems(await getPosts(series.id), [series]),
   });
 }

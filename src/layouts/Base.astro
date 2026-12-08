@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import { getCollection } from "astro:content";
 import { SECTIONS } from "../../sections.mjs";
-import { sectionLabel, seriesParams } from "../lib/posts";
+import { sectionLabel, seriesParams, withBase } from "../lib/posts";
 
 interface Props {
   title: string;
@@ -32,17 +32,17 @@ const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
     </script>
     <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#18191b" media="(prefers-color-scheme: dark)" />
-    <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="alternate" type="application/rss+xml" title={siteName} href="/rss.xml" />
+    <link rel="preload" href={withBase("fonts/schibsted-grotesk-latin.woff2")} as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" type="application/rss+xml" title={siteName} href={withBase("rss.xml")} />
     {feed && <link rel="alternate" type="application/rss+xml" title={feed.title} href={feed.href} />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site col">
-      <a class="name" href="/">{siteName}</a>
+      <a class="name" href={withBase("")}>{siteName}</a>
       <nav class="util" aria-label="Site">
-        <a href="/tags/" aria-current={Astro.url.pathname.startsWith("/tags/") ? "page" : undefined}>Tags</a>
-        <a href={feed?.href ?? "/rss.xml"}>RSS</a>
+        <a href={withBase("tags/")} aria-current={Astro.url.pathname.startsWith(withBase("tags/")) ? "page" : undefined}>Tags</a>
+        <a href={feed?.href ?? withBase("rss.xml")}>RSS</a>
         <button class="theme" type="button" aria-label="Switch to dark theme" title="Switch theme">
           <svg class="sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/></svg>
           <svg class="moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/></svg>
@@ -52,7 +52,7 @@ const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
     {sections.length > 0 && (
       <nav class="tabs" aria-label="Sections">
         {sections.map((s) => (
-          <a href={`/${s}/`} aria-current={s === section ? "page" : undefined}>{sectionLabel(s)}</a>
+          <a href={withBase(`${s}/`)} aria-current={s === section ? "page" : undefined}>{sectionLabel(s)}</a>
         ))}
       </nav>
     )}
@@ -61,7 +61,7 @@ const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
     </main>
     <footer class="col">
       <span>{siteName}</span>
-      <a href="/rss.xml">RSS feed</a>
+      <a href={withBase("rss.xml")}>RSS feed</a>
     </footer>
     <script is:inline>
       (() => {

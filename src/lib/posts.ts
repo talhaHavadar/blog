@@ -3,6 +3,10 @@ import { getCollection, type CollectionEntry } from "astro:content";
 export type Post = CollectionEntry<"posts">;
 export type Series = CollectionEntry<"series">;
 
+export function withBase(path: string): string {
+  return import.meta.env.BASE_URL + path.replace(/^\//, "");
+}
+
 const DATE_IN_NAME = /(\d{4}-\d{2}-\d{2})/;
 
 export function postTitle(post: Post): string {
@@ -33,11 +37,11 @@ export function postSlug(post: Post): string {
 }
 
 export function postUrl(post: Post): string {
-  return `/${post.id}/`;
+  return withBase(`${post.id}/`);
 }
 
 export function seriesUrl(id: string): string {
-  return `/${id}/`;
+  return withBase(`${id}/`);
 }
 
 export function formatDate(date: Date): string {
@@ -57,11 +61,11 @@ export function tagSlug(tag: string): string {
 }
 
 export function tagUrl(tag: string): string {
-  return `/tags/${tagSlug(tag)}/`;
+  return withBase(`tags/${tagSlug(tag)}/`);
 }
 
 export function seriesFeedUrl(id: string): string {
-  return `/${id}/rss.xml`;
+  return withBase(`${id}/rss.xml`);
 }
 
 export function effectiveTags(post: Post, series?: Series): string[] {

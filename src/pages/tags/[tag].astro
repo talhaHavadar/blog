@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import EntryList from "../../components/EntryList.astro";
-import { getTagIndex, seriesUrl } from "../../lib/posts";
+import { getTagIndex, seriesUrl, withBase } from "../../lib/posts";
 
 export async function getStaticPaths() {
   return [...(await getTagIndex()).values()].map((t) => ({ params: { tag: t.slug }, props: { entry: t } }));
@@ -13,7 +13,7 @@ const names = new Map((await getCollection("series")).map((s) => [s.id, s.data.n
 ---
 <Base title={`Tagged ${entry.name}`}>
   <h1>{entry.name}</h1>
-  <p class="meta"><a href="/tags/">All tags</a></p>
+  <p class="meta"><a href={withBase("tags/")}>All tags</a></p>
   {entry.series.length > 0 && (
     <>
       <h2 class="head">Series</h2>
