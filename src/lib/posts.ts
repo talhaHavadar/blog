@@ -124,3 +124,18 @@ export function displayDate(date: Date): string {
 export function sectionLabel(section: string): string {
   return section.charAt(0).toUpperCase() + section.slice(1).replace(/-/g, " ");
 }
+
+export function postExcerpt(post: Post, max = 200): string | undefined {
+  const para = (post.body ?? "")
+    .replace(/^---[\s\S]*?---/, "")
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .find((b) => b && !/^(#|\||```|[-*+] |\d+\. |>|!\[|<)/.test(b));
+  if (!para) return undefined;
+  const text = para
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[`*_~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}

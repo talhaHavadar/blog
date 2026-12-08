@@ -4,8 +4,8 @@ import { getCollection } from "astro:content";
 import Base from "../../../layouts/Base.astro";
 import Tags from "../../../components/Tags.astro";
 import {
-  displayDate, effectiveTags, formatDate, getPosts, postDate, postSlug, postTitle, postUrl,
-  seriesFeedUrl, seriesId, seriesParams, seriesUrl, type Post, type Series,
+  displayDate, effectiveTags, formatDate, getPosts, postDate, postExcerpt, postSlug, postTitle, postUrl,
+  seriesFeedUrl, seriesId, seriesParams, seriesUrl, withBase, type Post, type Series,
 } from "../../../lib/posts";
 import { seriesLedger } from "../../../lib/todos.mjs";
 
@@ -46,7 +46,9 @@ const date = postDate(post);
 ---
 <Base
   title={title}
-  description={post.data.summary}
+  description={post.data.summary ?? postExcerpt(post)}
+  image={withBase(`og/${post.id}.png`)}
+  article={{ published: date, tags: effectiveTags(post, series) }}
   section={seriesParams(series.id).section}
   feed={{ title: `${series.data.name} devlog`, href: seriesFeedUrl(series.id) }}
 >

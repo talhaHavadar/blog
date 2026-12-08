@@ -3,19 +3,24 @@ import "../styles/global.css";
 import { getCollection } from "astro:content";
 import { SECTIONS } from "../../sections.mjs";
 import { sectionLabel, seriesParams, withBase } from "../lib/posts";
+import { OG_HEIGHT, OG_WIDTH } from "../lib/og";
 
 interface Props {
   title: string;
   description?: string;
   feed?: { title: string; href: string };
   section?: string;
+  image?: string;
+  article?: { published: Date; tags: string[] };
 }
-const { title, description, feed, section } = Astro.props;
+const { title, description, feed, section, image = withBase("og/site.png"), article } = Astro.props;
 
 const series = await getCollection("series");
 const sections = SECTIONS.filter((s) => series.some((x) => seriesParams(x.id).section === s));
 const siteName = "Talha Can Havadar";
 const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const imageUrl = new URL(image, Astro.site).href;
 ---
 <!doctype html>
 <html lang="en">
@@ -24,6 +29,21 @@ const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content={String(OG_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_HEIGHT)} />
+    <meta property="og:image:alt" content={title} />
+    {article && <meta property="article:published_time" content={article.published.toISOString()} />}
+    {article?.tags.map((t) => <meta property="article:tag" content={t} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@tcHavadar" />
+    <meta name="twitter:creator" content="@tcHavadar" />
     <script is:inline>
       try {
         const t = localStorage.getItem("theme");
