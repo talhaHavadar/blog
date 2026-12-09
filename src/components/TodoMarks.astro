@@ -1,0 +1,22 @@
+---
+import path from "node:path";
+import { seriesUrl, type Series } from "../lib/posts";
+import { seriesLedger } from "../lib/todos.mjs";
+
+interface Props { series: Series; slug: string }
+const { series, slug } = Astro.props;
+
+// Astro caches each post's render and does not re-render it when a later post changes,
+// so the "done" mark is added here from a fresh ledger.
+const ledger = seriesLedger(path.resolve(series.id));
+const html = (await Astro.slots.render("default")).replace(
+  /<li class="todo" data-todo="(T-[0-9a-f]{4})">([\s\S]*?)<\/li>/g,
+  (match, id, inner) => {
+    const entry = ledger.get(id);
+    if (!entry?.closedIn || entry.closedIn === slug) return match;
+    const href = `${seriesUrl(series.id)}${entry.closedIn}/`;
+    return `<li class="todo todo-closed" data-todo="${id}">${inner} <a class="todo-done" href="${href}">done ${entry.closedIn}</a></li>`;
+  },
+);
+---
+<Fragment set:html={html} />

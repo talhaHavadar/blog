@@ -1,13 +1,12 @@
 ---
-import path from "node:path";
-import { getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
 import Base from "../../../layouts/Base.astro";
 import Tags from "../../../components/Tags.astro";
+import TodoMarks from "../../../components/TodoMarks.astro";
 import {
   displayDate, effectiveTags, formatDate, getPosts, postDate, postExcerpt, postSlug, postTitle, postUrl,
   seriesFeedUrl, seriesId, seriesParams, seriesUrl, withBase, type Post, type Series,
 } from "../../../lib/posts";
-import { seriesLedger } from "../../../lib/todos.mjs";
 
 export async function getStaticPaths() {
   const series = new Map((await getCollection("series")).map((s) => [s.id, s]));
@@ -28,19 +27,8 @@ export async function getStaticPaths() {
 const { post, series, newer, older, number, total } = Astro.props as {
   post: Post; series: Series; newer?: Post; older?: Post; number: number; total: number;
 };
-// Astro caches each post's render and does not re-render it when a later post changes,
-// so the "done" mark is added here from a fresh ledger.
-const ledger = seriesLedger(path.resolve(series.id));
 const slug = postSlug(post);
-const html = (post.rendered?.html ?? "").replace(
-  /<li class="todo" data-todo="(T-[0-9a-f]{4})">([\s\S]*?)<\/li>/g,
-  (match, id, inner) => {
-    const entry = ledger.get(id);
-    if (!entry?.closedIn || entry.closedIn === slug) return match;
-    const href = `${seriesUrl(series.id)}${entry.closedIn}/`;
-    return `<li class="todo todo-closed" data-todo="${id}">${inner} <a class="todo-done" href="${href}">done ${entry.closedIn}</a></li>`;
-  },
-);
+const { Content } = await render(post);
 const title = postTitle(post);
 const date = postDate(post);
 ---
@@ -58,7 +46,7 @@ const date = postDate(post);
       <time datetime={formatDate(date)}>{displayDate(date)}</time>{" · "}<a href={seriesUrl(series.id)}>{series.data.name}</a>{" · "}<span class="num">entry {number} of {total}</span>
     </p>
     <Tags tags={effectiveTags(post, series)} />
-    <div class="prose" set:html={html} />
+    <div class="prose"><TodoMarks series={series} slug={slug}><Content /></TodoMarks></div>
   </article>
   <nav class="pager" aria-label="Series">
     {older
