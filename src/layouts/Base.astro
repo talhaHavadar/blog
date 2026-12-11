@@ -44,6 +44,7 @@ const imageUrl = new URL(image, Astro.site).href;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@tcHavadar" />
     <meta name="twitter:creator" content="@tcHavadar" />
+    <link rel="me" href="https://x.com/tcHavadar" />
     <script is:inline>
       try {
         const t = localStorage.getItem("theme");
@@ -81,7 +82,12 @@ const imageUrl = new URL(image, Astro.site).href;
     </main>
     <footer class="col">
       <span>{siteName} · Posts licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="license noopener noreferrer">CC BY 4.0</a></span>
-      <a href={withBase("rss.xml")}>RSS feed</a>
+      <span class="links">
+        <a href="https://x.com/tcHavadar" rel="me noopener noreferrer" target="_blank" aria-label="X (Twitter)" title="X (Twitter)" class="x">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+        </a>
+        <a href={withBase("rss.xml")}>RSS feed</a>
+      </span>
     </footer>
     <script is:inline>
       (() => {
@@ -211,4 +217,8 @@ const imageUrl = new URL(image, Astro.site).href;
     color: var(--muted);
   }
   footer a { color: var(--muted); }
+  footer .links { display: flex; align-items: center; gap: 1rem; }
+  footer .x { display: inline-flex; }
+  footer .x:hover { color: var(--ink); }
+  footer .x svg { width: 0.95rem; height: 0.95rem; }
 </style>
