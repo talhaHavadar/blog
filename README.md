@@ -66,6 +66,17 @@ such as `tag:` has no effect.
 Tags compare by slug: lowercase, with spaces turned into hyphens. `SDWire` and
 `sdwire` are the same tag. A post cannot drop a tag that its series sets.
 
+## External links
+
+Each `http` or `https` link in a post gets a number such as `[1]` after the link
+text. A link to a URL that is already numbered gets the same number. The build
+adds a "References" list at the end of the post with one entry for each number.
+A post with no external links gets no list.
+
+The series page lists the references of all its posts in a collapsed
+"References" section after the entries. Each entry links to the posts that cite
+it.
+
 ## Commands
 
 | Command           | Effect                                              |

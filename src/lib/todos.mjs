@@ -30,7 +30,14 @@ export function scanPost(markdown) {
   const out = { opened: [], closedIds: [], closedTexts: [] };
   let section = null;
   let fenced = false;
+  const lines = [];
   for (const line of markdown.split("\n")) {
+    const prev = lines.length - 1;
+    const continues = /^\s+\S/.test(line) && !/^\s*([-*+]|\d+[.)])\s/.test(line) && !/^\s*(```|~~~)/.test(line);
+    if (continues && prev >= 0 && /^[-*+]\s+\S/.test(lines[prev])) lines[prev] += " " + line.trim();
+    else lines.push(line);
+  }
+  for (const line of lines) {
     if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; continue; }
     if (fenced) continue;
     const heading = line.match(/^#{1,6}\s+(.*)$/);

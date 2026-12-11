@@ -219,3 +219,11 @@ pre code { background: none; padding: 0; }
 .prose input[type="checkbox"] { accent-color: var(--accent); }
 .prose .todo-closes .todo-text { color: var(--muted); font-size: 0.86em; }
 .prose .todo-closes .todo-note { display: block; margin-left: 1.35em; }
+
+.prose sup { line-height: 0; }
+.prose a.ref-mark { font-size: 0.75em; color: var(--muted); text-decoration: none; margin-left: 0.1em; }
+.prose a.ref-mark:hover { color: var(--accent); }
+.prose ol.references { font-size: 0.9rem; color: var(--muted); }
+.prose ol.references a { overflow-wrap: anywhere; }
+.prose a.ref-back { text-decoration: none; color: var(--muted); }
+.prose ol.references li:target { color: var(--ink); }

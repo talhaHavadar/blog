@@ -103,7 +103,85 @@ function linkCommits(tree, repo) {
   });
 }
 
-export function remarkDevlog({ base = "/" } = {}) {
+const EXTERNAL = /^https?:\/\//i;
+
+export function shortUrl(url) {
+  try {
+    const u = new URL(url);
+    return (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/+$/, "");
+  } catch {
+    return url;
+  }
+}
+
+function collectReferences(tree) {
+  const found = [];
+  visit(tree, "link", (node, index, parent) => {
+    if (EXTERNAL.test(node.url)) found.push({ node, index, parent });
+  });
+  if (!found.length) return [];
+
+  const refs = new Map();
+  for (const f of found) {
+    if (!refs.has(f.node.url)) refs.set(f.node.url, { n: refs.size + 1, label: toString(f.node) });
+    f.ref = refs.get(f.node.url);
+  }
+
+  const cited = new Set();
+  for (const f of [...found].reverse()) {
+    const { n } = f.ref;
+    const marker = {
+      type: "link",
+      url: `#ref-${n}`,
+      data: { hProperties: { className: ["ref-mark"], ariaLabel: `Reference ${n}` } },
+      children: [{ type: "text", value: `[${n}]` }],
+    };
+    f.marker = marker;
+    f.parent.children.splice(f.index + 1, 0, {
+      type: "emphasis",
+      data: { hName: "sup" },
+      children: [marker],
+    });
+  }
+  for (const f of found) {
+    if (cited.has(f.ref.n)) continue;
+    cited.add(f.ref.n);
+    f.marker.data.hProperties.id = `cite-${f.ref.n}`;
+  }
+
+  tree.children.push(
+    { type: "heading", depth: 2, children: [{ type: "text", value: "References" }] },
+    {
+      type: "list",
+      ordered: true,
+      start: 1,
+      spread: false,
+      data: { hProperties: { className: ["references"] } },
+      children: [...refs].map(([url, { n, label }]) => ({
+        type: "listItem",
+        spread: false,
+        data: { hProperties: { id: `ref-${n}` } },
+        children: [{
+          type: "paragraph",
+          children: [
+            { type: "text", value: label === url ? "" : `${label}, ` },
+            { type: "link", url, children: [{ type: "text", value: shortUrl(url) }] },
+            { type: "text", value: " " },
+            {
+              type: "link",
+              url: `#cite-${n}`,
+              data: { hProperties: { className: ["ref-back"], ariaLabel: "Back to text" } },
+              children: [{ type: "text", value: "↩" }],
+            },
+          ],
+        }],
+      })),
+    },
+  );
+  return [...refs].map(([url, { n, label }]) => ({ n, url, label }));
+}
+
+export function remarkPosts({ base = "/" } = {}) {
   return (tree, file) => {
     const source = file.history[0];
 
@@ -118,6 +196,8 @@ export function remarkDevlog({ base = "/" } = {}) {
     if (loc && path.basename(source) !== "meta.md") {
       const [series] = loc.rel.split(path.sep);
       const repo = repositoryFor(path.join(loc.root, series));
+      const references = collectReferences(tree);
+      if (file.data.astro?.frontmatter) file.data.astro.frontmatter.references = references;
       linkCommits(tree, repo);
       annotateTodos(tree, seriesLedger(path.join(loc.root, series)));
     }

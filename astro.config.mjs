@@ -1,6 +1,6 @@
 import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
-import { remarkDevlog } from "./src/lib/remark-devlog.mjs";
+import { remarkPosts } from "./src/lib/remark-posts.mjs";
 
 const base = "/blog/";
 
@@ -9,6 +9,6 @@ export default defineConfig({
   base,
   trailingSlash: "always",
   markdown: {
-    processor: unified({ remarkPlugins: [[remarkDevlog, { base }]] }),
+    processor: unified({ remarkPlugins: [[remarkPosts, { base }]] }),
   },
 });
