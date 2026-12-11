@@ -7,4 +7,5 @@ tags:
   - sdwire
   - sdwireng
   - analog-muxing
+  - kicad
 ---
